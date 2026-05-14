@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Restaurant POS PRO</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#dcdcdc;
+overflow:hidden;
+}
+
+.main{
+display:grid;
+grid-template-columns:320px 1fr 260px;
+height:100vh;
+gap:5px;
+padding:5px;
+}
+
+/* LEFT RECEIPT */
+
+.receipt-panel{
+background:#f5f5f5;
+padding:10px;
+display:flex;
+flex-direction:column;
+border-radius:10px;
+overflow:hidden;
+}
+
+.logo{
+font-size:30px;
+font-weight:bold;
+margin-bottom:10px;
+}
+
+.receipt-top{
+font-size:14px;
+line-height:24px;
+margin-bottom:10px;
+}
+
+.cart{
+flex:1;
+overflow:auto;
+background:#fff;
+padding:10px;
+border-radius:8px;
+border:1px solid #ccc;
+}
+
+.cart-item{
+padding:8px;
+border-bottom:1px dashed #ccc;
+font-size:14px;
+}
+
+.cart-item strong{
+display:block;
+}
+
+.bill-summary{
+margin-top:10px;
+background:#263238;
+color:#fff;
+padding:15px;
+border-radius:8px;
+}
+
+.bill-summary div{
+display:flex;
+justify-content:space-between;
+margin-bottom:8px;
+}
+
+.total{
+font-size:28px;
+font-weight:bold;
+}
+
+/* CENTER */
+
+.center-panel{
+display:flex;
+flex-direction:column;
+gap:10px;
+overflow:hidden;
+}
+
+.top-bar{
+display:grid;
+grid-template-columns:1fr 1fr 1fr 1fr;
+gap:10px;
+}
+
+.top-bar select,
+.top-bar input{
+padding:14px;
+font-size:16px;
+border:none;
+border-radius:8px;
+}
+
+.category-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+gap:12px;
+overflow:auto;
+padding-right:5px;
+}
+
+.food-card{
+padding:20px;
+border-radius:10px;
+color:white;
+min-height:170px;
+display:flex;
+flex-direction:column;
+justify-content:space-between;
+box-shadow:0 2px 8px rgba(0,0,0,.2);
+}
+
+.food-name{
+font-size:20px;
+font-weight:bold;
+}
+
+.food-price{
+font-size:18px;
+}
+
+.food-card select{
+padding:10px;
+border:none;
+border-radius:5px;
+margin-top:10px;
+}
+
+.food-card button{
+padding:12px;
+border:none;
+border-radius:6px;
+font-size:16px;
+font-weight:bold;
+cursor:pointer;
+margin-top:10px;
+background:#fff;
+color:#000;
+}
+
+/* RIGHT PANEL */
+
+.function-panel{
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+.func-btn{
+padding:20px;
+border:none;
+border-radius:10px;
+font-size:18px;
+font-weight:bold;
+cursor:pointer;
+color:white;
+}
+
+.red{background:#f44336;}
+.green{background:#4caf50;}
+.blue{background:#2196f3;}
+.orange{background:#ff9800;}
+.purple{background:#9c27b0;}
+.gray{background:#607d8b;}
+
+.payment-box{
+margin-top:auto;
+background:#2196f3;
+padding:20px;
+border-radius:10px;
+color:white;
+}
+
+.payment-box select{
+width:100%;
+padding:14px;
+margin-top:10px;
+border:none;
+border-radius:5px;
+font-size:16px;
+}
+
+/* PRINT */
+
+@media print{
+
+body *{
+visibility:hidden;
+}
+
+#printReceipt,
+#printReceipt *{
+visibility:visible;
+}
+
+#printReceipt{
+position:absolute;
+left:0;
+top:0;
+width:80mm;
+background:white;
+padding:10px;
+font-size:12px;
+}
+
+}
+
+/* MOBILE */
+
+@media(max-width:1000px){
+
+body{
+overflow:auto;
+}
+
+.main{
+grid-template-columns:1fr;
+height:auto;
+}
+
+.function-panel{
+display:grid;
+grid-template-columns:1fr 1fr;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="main">
+
+<!-- LEFT RECEIPT -->
+
+<div class="receipt-panel">
+
+<div class="logo">🍔 ISMAIL POS</div>
+
+<div class="receipt-top">
+
+<div>Invoice: <span id="invoiceNo"></span></div>
+
+<div>Date: <span id="dateTime"></span></div>
+
+<div>Order: <span id="showOrderType">Dine In</span></div>
+
+<div>Table: <span id="showTable">1</span></div>
+
+</div>
+
+<div class="cart" id="cartItems"></div>
+
+<div class="bill-summary">
+
+<div>
+<span>Subtotal</span>
+<span id="subtotal">0</span>
+</div>
+
+<div>
+<span>VAT 5%</span>
+<span id="vat">0</span>
+</div>
+
+<div>
+<span>Discount</span>
+<span id="discount">0</span>
+</div>
+
+<div>
+<span>Delivery</span>
+<span id="deliveryCharge">0</span>
+</div>
+
+<hr style="margin:10px 0;">
+
+<div class="total">
+<span>Total</span>
+<span id="grandTotal">0</span>
+</div>
+
+</div>
+
+</div>
+
+<!-- CENTER -->
+
+<div class="center-panel">
+
+<div class="top-bar">
+
+<select id="orderType" onchange="changeOrderType()">
+
+<option>Dine In</option>
+<option>Take Away</option>
+<option>Parcel</option>
+
+</select>
+
+<input type="text" id="tableInput" placeholder="Table No">
+
+<input type="text" id="customerName" placeholder="Customer Name">
+
+<input type="text" id="customerPhone" placeholder="Phone">
+
+</div>
+
+<div class="category-grid" id="foodGrid"></div>
+
+</div>
+
+<!-- RIGHT -->
+
+<div class="function-panel">
+
+<button class="func-btn red" onclick="removeLastItem()">
+Remove Item
+</button>
+
+<button class="func-btn orange" onclick="changeQty()">
+Change Qty
+</button>
+
+<button class="func-btn purple" onclick="applyDiscount()">
+Discount
+</button>
+
+<button class="func-btn blue" onclick="holdOrder()">
+Hold Order
+</button>
+
+<button class="func-btn green" onclick="clearCart()">
+Clear Cart
+</button>
+
+<button class="func-btn gray" onclick="window.print()">
+Print Bill
+</button>
+
+<div class="payment-box">
+
+<h2>Payment</h2>
+
+<select id="paymentMethod">
+
+<option>Cash</option>
+<option>bKash</option>
+<option>Nagad</option>
+<option>Card</option>
+<option>Due</option>
+
+</select>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- PRINT RECEIPT -->
+
+<div id="printReceipt" style="display:none;">
+
+<h2 style="text-align:center;">
+ISMAIL RESTAURANT
+</h2>
+
+<p style="text-align:center;">
+Restaurant POS Receipt
+</p>
+
+<hr>
+
+<div id="printContent"></div>
+
+</div>
+
+<script>
+
+/* MENU */
+
+const foods=[
+
+{
+name:"Burger",
+color:"#ff9800",
+flavors:[
+{name:"Chicken Burger",price:250},
+{name:"Beef Burger",price:320},
+{name:"Cheese Burger",price:350}
+]
+},
+
+{
+name:"Pizza",
+color:"#9c27b0",
+flavors:[
+{name:"Small Pizza",price:450},
+{name:"Medium Pizza",price:700},
+{name:"Large Pizza",price:1200}
+]
+},
+
+{
+name:"Coffee",
+color:"#2196f3",
+flavors:[
+{name:"Hot Coffee",price:120},
+{name:"Cold Coffee",price:180},
+{name:"Cappuccino",price:250}
+]
+},
+
+{
+name:"Biriyani",
+color:"#4caf50",
+flavors:[
+{name:"Half Biriyani",price:180},
+{name:"Full Biriyani",price:320}
+]
+},
+
+{
+name:"Grill",
+color:"#f44336",
+flavors:[
+{name:"Quarter Grill",price:220},
+{name:"Half Grill",price:450},
+{name:"Full Grill",price:850}
+]
+},
+
+{
+name:"Drinks",
+color:"#009688",
+flavors:[
+{name:"Coke",price:40},
+{name:"Sprite",price:40},
+{name:"Mojo",price:35}
+]
+}
+
+];
+
+let cart=[];
+let discount=0;
+let delivery=0;
+
+const foodGrid=document.getElementById("foodGrid");
+
+foods.forEach((food,index)=>{
+
+let options="";
+
+food.flavors.forEach((f,i)=>{
+
+options+=`
+<option value="${i}">
+${f.name} - ৳${f.price}
+</option>
+`;
+
+});
+
+foodGrid.innerHTML+=`
+
+<div class="food-card"
+style="background:${food.color}">
+
+<div>
+
+<div class="food-name">
+${food.name}
+</div>
+
+<div class="food-price">
+Select Flavor
+</div>
+
+<select id="flavor-${index}">
+${options}
+</select>
+
+</div>
+
+<button onclick="addToCart(${index})">
+ADD
+</button>
+
+</div>
+
+`;
+
+});
+
+/* ADD TO CART */
+
+function addToCart(index){
+
+const select=document.getElementById(`flavor-${index}`);
+
+const flavorIndex=select.value;
+
+const item=foods[index].flavors[flavorIndex];
+
+const existing=cart.find(x=>x.name===item.name);
+
+if(existing){
+
+existing.qty++;
+
+}else{
+
+cart.push({
+name:item.name,
+price:item.price,
+qty:1
+});
+
+}
+
+renderCart();
+
+}
+
+/* RENDER */
+
+function renderCart(){
+
+const cartDiv=document.getElementById("cartItems");
+
+cartDiv.innerHTML="";
+
+let subtotal=0;
+
+cart.forEach((item,i)=>{
+
+const total=item.price*item.qty;
+
+subtotal+=total;
+
+cartDiv.innerHTML+=`
+
+<div class="cart-item">
+
+<strong>
+${item.name}
+</strong>
+
+Qty: ${item.qty}
+
+<br>
+
+৳${item.price} x ${item.qty}
+= ৳${total}
+
+</div>
+
+`;
+
+});
+
+const vat=subtotal*0.05;
+
+const grand=subtotal+vat+delivery-discount;
+
+document.getElementById("subtotal").innerText=
+subtotal.toFixed(2);
+
+document.getElementById("vat").innerText=
+vat.toFixed(2);
+
+document.getElementById("discount").innerText=
+discount.toFixed(2);
+
+document.getElementById("deliveryCharge").innerText=
+delivery.toFixed(2);
+
+document.getElementById("grandTotal").innerText=
+grand.toFixed(2);
+
+updateReceipt();
+
+}
+
+/* REMOVE */
+
+function removeLastItem(){
+
+cart.pop();
+
+renderCart();
+
+}
+
+/* CLEAR */
+
+function clearCart(){
+
+cart=[];
+
+discount=0;
+
+renderCart();
+
+}
+
+/* DISCOUNT */
+
+function applyDiscount(){
+
+const value=prompt("Enter Discount");
+
+discount=parseFloat(value)||0;
+
+renderCart();
+
+}
+
+/* CHANGE QTY */
+
+function changeQty(){
+
+const itemName=prompt("Enter Item Name");
+
+const qty=prompt("Enter New Qty");
+
+const item=cart.find(x=>x.name===itemName);
+
+if(item){
+
+item.qty=parseInt(qty);
+
+renderCart();
+
+}
+
+}
+
+/* ORDER TYPE */
+
+function changeOrderType(){
+
+const type=document.getElementById("orderType").value;
+
+document.getElementById("showOrderType").innerText=type;
+
+if(type==="Parcel"){
+
+delivery=80;
+
+}else{
+
+delivery=0;
+
+}
+
+renderCart();
+
+}
+
+/* HOLD */
+
+function holdOrder(){
+
+alert("Order Hold Saved");
+
+}
+
+/* RECEIPT */
+
+function updateReceipt(){
+
+let html="";
+
+html+=`
+<p>Invoice:
+${document.getElementById("invoiceNo").innerText}
+</p>
+`;
+
+html+=`
+<p>Order:
+${document.getElementById("orderType").value}
+</p>
+`;
+
+html+=`
+<p>Table:
+${document.getElementById("tableInput").value}
+</p>
+`;
+
+html+=`
+<p>Customer:
+${document.getElementById("customerName").value}
+</p>
+`;
+
+html+=`
+<p>Phone:
+${document.getElementById("customerPhone").value}
+</p>
+`;
+
+html+=`
+<p>Payment:
+${document.getElementById("paymentMethod").value}
+</p>
+`;
+
+html+="<hr>";
+
+cart.forEach(item=>{
+
+html+=`
+
+<p>
+
+${item.name}
+
+x${item.qty}
+
+= ৳${item.price*item.qty}
+
+</p>
+
+`;
+
+});
+
+html+="<hr>";
+
+html+=`
+
+<h3>
+
+TOTAL:
+৳${document.getElementById("grandTotal").innerText}
+
+</h3>
+
+`;
+
+document.getElementById("printContent").innerHTML=html;
+
+}
+
+/* INIT */
+
+function init(){
+
+document.getElementById("invoiceNo").innerText=
+Math.floor(Math.random()*999999);
+
+document.getElementById("dateTime").innerText=
+new Date().toLocaleString();
+
+renderCart();
+
+}
+
+init();
+
+</script>
+
+</body>
+</html>
